@@ -284,6 +284,19 @@
     color: var(--ink-soft);
     margin-top: 1px;
   }
+  .refund-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .refund-row label.f { margin-bottom: 4px; }
+  .refund-row input { padding: 8px 9px; font-size: 14px; }
+  .refund-note {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ok-green);
+    margin-top: 6px;
+  }
 
   /* dashboard */
   .dash-toolbar {
@@ -1380,8 +1393,20 @@ function renderPayments() {
     : paid.map(p => paymentRow(c, p)).join('');
 }
 
+function updateTransferredAmount(id, value) {
+  const c = currentCourse();
+  if (!c) return;
+  const p = c.participants.find(x => x.id === id);
+  if (!p) return;
+  const amount = parseFloat(value);
+  p.transferredAmount = (value === '' || isNaN(amount)) ? null : amount;
+  saveState();
+  renderPayments();
+}
+
 function paymentRow(c, p) {
   const fee = computeFee(c, p);
+  const refund = (c.travelEnabled && p.transferredAmount != null) ? Math.max(0, p.transferredAmount - fee) : 0;
   return `
     <div class="p-item">
       <div class="p-item-top">
@@ -1394,6 +1419,15 @@ function paymentRow(c, p) {
       <div class="p-meta-row">
         ${payStatusHtml(p)}
       </div>
+      ${c.travelEnabled ? `
+        <div class="refund-row">
+          <label class="f">Überwiesener Betrag (falls abweichend)</label>
+          <input type="number" inputmode="decimal" min="0" step="1" placeholder="${fee}"
+                 value="${p.transferredAmount != null ? p.transferredAmount : ''}"
+                 onchange="updateTransferredAmount('${p.id}', this.value)">
+          ${refund > 0 ? `<div class="refund-note">Rückerstattung: ${refund.toFixed(2)} €</div>` : ''}
+        </div>
+      ` : ''}
     </div>
   `;
 }
