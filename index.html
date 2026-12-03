@@ -1845,18 +1845,15 @@ function renderCourseDetailsView(c) {
 }
 
 // Teilt die erwarteten Gesamteinnahmen auf: Hallennutzung geht an den Verein,
-// der Rest (Einheiten + Anfahrt) an den Reitlehrer. Die Aufrundung pro Teilnehmer
-// (computeFee) bleibt dabei beim Reitlehrer-Anteil, damit beide Anteile exakt
-// den tatsächlich erwarteten Gesamtbetrag ergeben.
+// der Rest (Einheiten + Anfahrt) an den Reitlehrer. Der Reitlehrer-Anteil wird
+// direkt aus Preis/Einheit × gebuchte Einheiten plus Anfahrt gesamt berechnet
+// (nicht aus der Summe der pro Teilnehmer aufgerundeten Einzelbeträge), damit
+// er exakt zu den in "Kosten & Anfahrt" hinterlegten Werten passt.
 function computeShares(c) {
-  let teacherShare = 0;
-  let clubShare = 0;
-  c.participants.forEach(p => {
-    const hallCost = (p.hallDays || 0) * HALL_FEE_PER_DAY;
-    const fee = computeFee(c, p);
-    clubShare += hallCost;
-    teacherShare += fee - hallCost;
-  });
+  const hoursTotal = c.participants.reduce((s, p) => s + (p.hours || 0) * (c.pricePerHour || 0), 0);
+  const travelTotal = c.travelEnabled ? (c.travelAmount || 0) : 0;
+  const teacherShare = hoursTotal + travelTotal;
+  const clubShare = c.participants.reduce((s, p) => s + (p.hallDays || 0) * HALL_FEE_PER_DAY, 0);
   return { teacherShare, clubShare };
 }
 
