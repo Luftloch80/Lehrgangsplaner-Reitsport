@@ -1915,9 +1915,11 @@ function renderCourseOverview() {
   const totalExpected = c.participants.reduce((s, p) => s + computeFee(c, p), 0);
   const openParticipants = c.participants.filter(p => !p.paid);
   const openAmount = openParticipants.reduce((s, p) => s + computeFee(c, p), 0);
+  const totalHours = c.participants.reduce((s, p) => s + (p.hours || 0), 0);
 
   let html = `
     <div class="course-stat"><b>${participantCountLabel(c)}</b>Teilnehmer</div>
+    <div class="course-stat"><b>${totalHours}</b>Gebuchte Einheiten</div>
     <div class="course-stat"><b>${totalExpected.toFixed(0)} €</b>Gesamt erwartet</div>
     <div class="course-stat ${openParticipants.length ? 'warn' : ''}"><b>${openAmount.toFixed(0)} €</b>Offen (${openParticipants.length})</div>
   `;
